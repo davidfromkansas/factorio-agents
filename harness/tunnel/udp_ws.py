@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import websockets
 
 GRACE = 60  # seconds a session's server-side UDP socket outlives a dropped websocket
+MAX_SESSIONS = 16
 
 
 def log(*a):
@@ -73,6 +74,10 @@ async def server(port, target):
             if old:
                 await old.close()
         else:
+            if sid and len(sessions) >= MAX_SESSIONS:
+                log("refused session", sid, "(too many)")
+                await ws.close(1013, "too many sessions")
+                return
             sess = await open_session()
             sess["ws"] = ws
             if sid:
