@@ -74,7 +74,8 @@ local function check_triggers()
 end
 H.check_triggers = check_triggers
 
-local tick_before = H.on_tick or H.default_on_tick
+local tick_before = H.base_tick_trigger or H.on_tick or H.default_on_tick
+H.base_tick_trigger = tick_before
 H.on_tick = function(e)
   tick_before(e)
   if e.tick % 60 == 17 then check_triggers() end
