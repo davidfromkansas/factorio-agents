@@ -77,8 +77,8 @@ keep_tunnel() {  # the game's UDP port, carried over the harness's wss tunnel to
   done
 }
 
-client_in_game() {  # last multiplayer state change in the client's own log is InGame
-  grep -o 'changing state from([A-Za-z]*) to([A-Za-z]*)' "$WORK/client/factorio-current.log" 2>/dev/null | tail -1 | grep -q 'to(InGame)'
+client_state() {  # last multiplayer state in the client's own log, e.g. InGame
+  grep -o 'changing state from([A-Za-z]*) to([A-Za-z]*)' "$WORK/client/factorio-current.log" 2>/dev/null | tail -1 | sed 's/.*to(\(.*\))/\1/'
 }
 
 keep_client() {
@@ -98,8 +98,12 @@ keep_client() {
     while kill -0 "$pid" 2>/dev/null; do
       sleep 5
       place_game_window >/dev/null 2>&1
-      if client_in_game; then missing=0; else missing=$((missing + 5)); fi
-      if [ "$missing" -ge 45 ]; then log "spectator not in game for 45s, restarting client"; kill "$pid"; sleep 3; kill -9 "$pid" 2>/dev/null; fi
+      case "$(client_state)" in
+        InGame) missing=0 ;;
+        *ServerLeft|Disconnected) log "server left, rejoining"; missing=45 ;;  # map restart: don't sit on the menu
+        *) missing=$((missing + 5)) ;;
+      esac
+      if [ "$missing" -ge 45 ]; then log "spectator not in game, restarting client"; kill "$pid"; sleep 3; kill -9 "$pid" 2>/dev/null; fi
     done
     [ -n "$bpid" ] && kill "$bpid" 2>/dev/null
     log "Factorio client exited, restarting"; sleep 3
