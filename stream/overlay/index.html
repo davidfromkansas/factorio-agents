@@ -1,0 +1,158 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Factorio agents overlay</title>
+<style>
+  :root { --bg:#0e1116; --panel:#151a21; --line:#262d38; --text:#e8ecf2; --dim:#8b95a5; --accent:#ff9f1c; }
+  html,body { margin:0; background:#000; overflow:hidden; }
+  #stage { width:1920px; height:1080px; position:relative; transform-origin:0 0; color:var(--text);
+           font-family:"DejaVu Sans","Liberation Sans",Arial,sans-serif; }
+  #game { position:absolute; left:0; top:0; width:1440px; height:810px; background:#000; }
+  #game .wait { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#444; font-size:28px; }
+  #cam { position:absolute; left:16px; top:14px; background:rgba(0,0,0,.65); padding:6px 14px; border-radius:6px; font-size:20px; }
+  #live { position:absolute; right:16px; top:14px; background:#e5322d; padding:5px 12px; border-radius:6px; font-weight:bold; font-size:18px; letter-spacing:1px; }
+
+  #side { position:absolute; left:1440px; top:0; width:480px; height:1080px; background:var(--bg); border-left:2px solid var(--line);
+          display:flex; flex-direction:column; box-sizing:border-box; }
+  #brand { padding:16px 18px 12px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#1a2030,#0e1116); }
+  #brand .top { display:flex; align-items:center; gap:14px; }
+  #brand .top img { width:54px; height:54px; }
+  #brand .title { font-size:21px; white-space:nowrap; font-weight:bold; letter-spacing:1px; line-height:1.1; }
+  #brand .sub { font-size:14px; color:var(--dim); margin-top:3px; }
+  #brand .by { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--dim); letter-spacing:1px; text-transform:uppercase; }
+  #brand .by img { height:18px; }
+  #side h2 { margin:0; padding:16px 18px 10px; font-size:20px; letter-spacing:2px; color:var(--accent); }
+  #cards { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:0 12px 10px; }
+  .card { background:var(--panel); border-left:4px solid; border-radius:4px; padding:6px 8px; min-height:44px; }
+  .card.on { outline:2px solid var(--accent); }
+  .card b { font-size:15px; }
+  .card div { font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #feed { flex:1; overflow:hidden; padding:0 12px 12px; display:flex; flex-direction:column; justify-content:flex-end; border-top:1px solid var(--line); }
+  .ev { background:var(--panel); border-left:4px solid; border-radius:4px; padding:7px 10px; margin-top:7px; font-size:16px; line-height:1.3; }
+  .ev .who { font-weight:bold; font-size:14px; }
+  .ev .kind { color:var(--dim); font-size:12px; margin-left:6px; text-transform:uppercase; letter-spacing:1px; }
+  .ev .t { float:right; color:var(--dim); font-size:12px; }
+  .ev.thought .txt { color:#c9d1dc; font-style:italic; }
+  .ev.milestone { background:#2a2110; }
+  .ev.action .txt { color:var(--dim); font-size:14px; }
+
+  #bottom { position:absolute; left:0; top:810px; width:1440px; height:270px; background:var(--bg); border-top:2px solid var(--line);
+            display:grid; grid-template-columns:420px 1fr 330px; box-sizing:border-box; }
+  #bottom > div { padding:18px 24px; border-right:1px solid var(--line); }
+  .label { color:var(--dim); font-size:15px; letter-spacing:2px; text-transform:uppercase; }
+  #timer { font-size:76px; font-weight:bold; font-variant-numeric:tabular-nums; line-height:1.1; margin-top:6px; }
+  #target { font-size:18px; color:var(--dim); }
+  .bar { height:22px; background:#222a35; border-radius:11px; overflow:hidden; margin:8px 0 4px; }
+  .bar > i { display:block; height:100%; background:linear-gradient(90deg,#ff9f1c,#ffd166); width:0; transition:width 1s; }
+  #research { font-size:28px; font-weight:bold; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row { display:flex; justify-content:space-between; font-size:17px; color:var(--dim); }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin-top:10px; }
+  .stat b { display:block; font-size:30px; color:var(--text); font-variant-numeric:tabular-nums; }
+  .stat span { font-size:13px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="game"><div class="wait">connecting camera…</div></div>
+  <div id="cam">Camera: <b id="camname">—</b></div>
+  <div id="live">LIVE</div>
+  <div id="side">
+    <div id="brand">
+      <div class="top"><img src="brand/devin-logo.svg" alt="Devin">
+        <div><div class="title">Devin Agents vs. Factorio</div><div class="sub">6 AI agents · fresh map · rocket launch</div></div></div>
+      <div class="by">Built with Devin by <img src="brand/cognition-wordmark.svg" alt="Cognition"></div>
+    </div>
+    <h2>AGENT THOUGHTS &amp; CHAT</h2>
+    <div id="cards"></div>
+    <div id="feed"></div>
+  </div>
+  <div id="bottom">
+    <div>
+      <div class="label">Run time (in-game)</div>
+      <div id="timer">0:00:00</div>
+      <div id="target">Target: under 8:00:00</div>
+      <div class="bar"><i id="timebar"></i></div>
+    </div>
+    <div>
+      <div class="label">Researching</div>
+      <div id="research">—</div>
+      <div class="bar"><i id="resbar"></i></div>
+      <div class="row"><span id="respct">0%</span><span id="researched"></span></div>
+      <div class="label" style="margin-top:14px">Road to the rocket silo</div>
+      <div class="bar"><i id="silobar"></i></div>
+      <div class="row"><span id="silotxt">0 / 0 technologies</span><span id="rocket"></span></div>
+    </div>
+    <div>
+      <div class="label">Factory, per minute</div>
+      <div class="stats">
+        <div class="stat"><b id="iron">0</b><span>Iron plates</span></div>
+        <div class="stat"><b id="copper">0</b><span>Copper plates</span></div>
+        <div class="stat"><b id="circuits">0</b><span>Circuits</span></div>
+        <div class="stat"><b id="science">0</b><span>Science used</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const COLORS = {foreman:"#ffd166", miner:"#ff9f1c", builder:"#4ea8de", researcher:"#b388eb", logistics:"#52b788", defense:"#ef476f"};
+const PALETTE = ["#ffd166","#ff9f1c","#4ea8de","#b388eb","#52b788","#ef476f","#06d6a0","#f78c6b"];
+const colorOf = n => { if (!n) return "#888"; const k = n.toLowerCase();
+  for (const c in COLORS) if (k.includes(c)) return COLORS[c];
+  let h = 0; for (const ch of k) h = (h*31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+const pretty = s => s ? s.replace(/-/g," ").replace(/\b\w/g, c => c.toUpperCase()) : "—";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hms = s => { s = Math.floor(s); return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const API = params.get("api") || "/api/state";
+const SHOW_ACTIONS = params.get("actions") === "1";
+function fit() { document.getElementById("stage").style.transform = `scale(${innerWidth/1920})`; }
+addEventListener("resize", fit); fit();
+
+let base = null, version = null;
+function render(d) {
+  if (version && d.overlay_version && d.overlay_version !== version) location.reload();
+  version = d.overlay_version || version;
+  const st = d.state || {};
+  base = d.started === false ? null : { run: d.run_seconds, at: performance.now(), target: d.target_seconds };
+  if (!base) { $("timer").textContent = "STARTING SOON"; $("timer").style.fontSize = "48px"; } else $("timer").style.fontSize = "";
+  $("target").textContent = `Target: under ${hms(d.target_seconds)}`;
+  $("research").textContent = st.research ? pretty(st.research) : "Nothing queued";
+  $("resbar").style.width = `${(st.progress||0)*100}%`;
+  $("respct").textContent = `${Math.round((st.progress||0)*100)}%`;
+  $("researched").textContent = st.researched != null ? `${st.researched} techs researched` : "";
+  const sd = st.silo_done||0, stt = st.silo_total||1;
+  $("silobar").style.width = `${sd/stt*100}%`;
+  $("silotxt").textContent = st.silo_total ? `${sd} / ${st.silo_total} technologies` : "";
+  $("rocket").textContent = st.launched ? `ROCKETS LAUNCHED: ${st.launched}` : (st.silos ? `Rocket parts ${st.rocket_parts||0} / 50` : "");
+  const r = d.rates || {};
+  for (const k of ["iron","copper","circuits","science"]) $(k).textContent = (r[k]||0).toLocaleString();
+  $("camname").textContent = d.camera || "—";
+  $("camname").style.color = colorOf(d.camera);
+
+  const agents = d.agents || [];
+  $("cards").innerHTML = agents.map(a => `<div class="card ${a.name===d.camera?"on":""}" style="border-color:${colorOf(a.name)}">
+     <b style="color:${colorOf(a.name)}">${esc(a.name)}</b><div>${esc(a.task || a.current_action || a.action || "")}</div></div>`).join("");
+
+  const evs = (d.events || []).filter(e => SHOW_ACTIONS || e.kind !== "action").slice(-40);
+  $("feed").innerHTML = evs.map(e => {
+    const c = colorOf(e.agent);
+    const t = e.tick != null ? hms(Math.max(0,(e.tick - (st.tick - d.run_seconds*60))/60)) : "";
+    return `<div class="ev ${esc(e.kind)}" style="border-color:${c}"><span class="t">${t}</span>
+      <span class="who" style="color:${c}">${esc(e.agent || "system")}</span><span class="kind">${esc(e.kind)}</span>
+      <div class="txt">${esc(e.text)}</div></div>`; }).join("");
+}
+function tick() {
+  if (base) { const s = base.run + (performance.now()-base.at)/1000; $("timer").textContent = hms(s);
+    $("timebar").style.width = `${Math.min(100, s/base.target*100)}%`; }
+  requestAnimationFrame(tick);
+}
+async function poll() {
+  try { const r = await fetch(API, {cache:"no-store"}); render(await r.json()); } catch (e) {}
+  setTimeout(poll, 1000);
+}
+poll(); tick();
+</script>
+</body>
+</html>
