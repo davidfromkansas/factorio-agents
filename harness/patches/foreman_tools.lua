@@ -93,7 +93,7 @@ A.mine = function(a, act)
   local first = not act.target
   local r = base_mine(a, act)
   local e = act.target
-  if e and e.valid and e.type == "resource" then
+  if (first or r == nil) and e and e.valid and e.type == "resource" then
     local o = covering(c, act.target_pos)
     if o then
       c.mining_state = { mining = false }
