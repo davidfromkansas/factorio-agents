@@ -30,6 +30,10 @@ write-data=$WORK/client
 graphics-quality=low
 full-screen=false
 CFG
+mkdir -p "$WORK/client/mods"
+cat > "$WORK/client/mods/mod-list.json" <<'MODS'
+{"mods":[{"name":"base","enabled":true},{"name":"elevated-rails","enabled":false},{"name":"quality","enabled":false},{"name":"recycler","enabled":false},{"name":"space-age","enabled":false}]}
+MODS
 echo '{"service-username":"'"${SPECTATOR_NAME:-spectator}"'"}' > "$WORK/client/player-data.json"
 
 keep_xvfb() {
@@ -62,6 +66,14 @@ place_game_window() {
 
 spectator_connected() {
   curl -s -m 5 "$STATE_URL" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("state",{}).get("spectator") else 1)' 2>/dev/null
+}
+
+keep_tunnel() {  # the game's UDP port, carried over the harness's wss tunnel to $GAME_ADDR
+  while true; do
+    log "starting wstunnel -> $WSTUNNEL_URL"
+    wstunnel client -L "udp://$GAME_ADDR:127.0.0.1:34197?timeout_sec=0" "$WSTUNNEL_URL" >> "$L/tunnel.log" 2>&1
+    log "wstunnel exited, restarting"; sleep 3
+  done
 }
 
 keep_client() {
@@ -111,6 +123,7 @@ keep_record() {
 trap 'kill 0' EXIT INT TERM
 keep_xvfb & sleep 2
 keep_chrome & sleep 4
+[ -n "${WSTUNNEL_URL:-}" ] && { keep_tunnel & sleep 3; }
 keep_client & sleep 15
 keep_push &
 keep_record &
