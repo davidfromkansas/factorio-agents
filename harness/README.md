@@ -58,7 +58,7 @@ Positions are `x`,`y` tile coordinates; `direction` is `north|east|south|west`.
 | `take` | `x, y, name?, item?, count?` |
 | `set_recipe` | `x, y, name?, recipe` |
 | `rotate` | `x, y, name?, reverse?` |
-| `research` | `tech` (queues research) |
+| `research` | `tech` (queues research), `front` (true: move it to the front of the queue) |
 | `wait` | `seconds` |
 | `say` | `text` |
 
@@ -83,7 +83,7 @@ python3 harness/tunnel/udp_ws.py client --url wss://<api-host>/game --listen 127
 ```bash
 echo "RCON_PASSWORD=$(openssl rand -hex 16)" > ~/.harness.env   # plus AGENT_TOKEN, STREAM_TOKEN, ADMIN_TOKEN
 cp server/mod-list.json $FACTORIO_DIR/mods/mod-list.json         # with the server stopped
-NEW=1 RCON_PASSWORD=... server/run.sh                            # fresh map; later restarts: server/run.sh
+NEW=1 SEED=531725348 RCON_PASSWORD=... server/run.sh            # fresh map (SEED optional); later restarts: server/run.sh
 uvicorn server:app --port 8090 & python3 router.py & python3 ../tunnel/udp_ws.py server &
 cloudflared tunnel --url http://127.0.0.1:8080
 ```
