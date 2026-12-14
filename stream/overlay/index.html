@@ -15,13 +15,16 @@
 
   #side { position:absolute; left:1440px; top:0; width:480px; height:1080px; background:var(--bg); border-left:2px solid var(--line);
           display:flex; flex-direction:column; box-sizing:border-box; }
-  #brand { padding:16px 18px 12px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#1a2030,#0e1116); }
-  #brand .top { display:flex; align-items:center; gap:14px; }
-  #brand .top img { width:54px; height:54px; }
-  #brand .title { font-size:21px; white-space:nowrap; font-weight:bold; letter-spacing:1px; line-height:1.1; }
-  #brand .sub { font-size:14px; color:var(--dim); margin-top:3px; }
-  #brand .by { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--dim); letter-spacing:1px; text-transform:uppercase; }
-  #brand .by img { height:18px; }
+  #brand { display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line); background:#1a2030; }
+  #brand > img { width:30px; height:30px; }
+  #brand .title { font-size:20px; font-weight:bold; letter-spacing:1px; white-space:nowrap; }
+  #brand .by { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; }
+  #brand .by img { height:15px; }
+  #goal { padding:12px 18px; background:#2a2110; border-bottom:1px solid var(--line); }
+  #goal .label { color:var(--accent); font-size:13px; font-weight:bold; }
+  #goaltxt { font-size:21px; font-weight:bold; margin-top:3px; line-height:1.25; }
+  #left { font-size:16px; color:var(--dim); margin-top:4px; }
+  #left b { color:var(--text); font-variant-numeric:tabular-nums; }
   #side h2 { margin:0; padding:16px 18px 10px; font-size:20px; letter-spacing:2px; color:var(--accent); }
   #cards { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; padding:0 12px 10px; }
   .card { background:var(--panel); border-left:4px solid; border-radius:4px; padding:6px 8px; min-height:44px; }
@@ -58,11 +61,10 @@
   <div id="cam">Camera: <b id="camname">—</b></div>
   <div id="live">LIVE</div>
   <div id="side">
-    <div id="brand">
-      <div class="top"><img src="brand/devin-logo.svg" alt="Devin">
-        <div><div class="title">Devin Agents vs. Factorio</div><div class="sub">6 AI agents · fresh map · rocket launch</div></div></div>
-      <div class="by">Built with Devin by <img src="brand/cognition-wordmark.svg" alt="Cognition"></div>
-    </div>
+    <div id="brand"><img src="brand/devin-logo.svg" alt="Devin"><div class="title">Devin vs. Factorio</div>
+      <div class="by">by <img src="brand/cognition-wordmark.svg" alt="Cognition"></div></div>
+    <div id="goal"><div class="label">The goal</div><div id="goaltxt">Launch a rocket from a fresh map</div>
+      <div id="left">6 AI agents, no human help</div></div>
     <h2>AGENT THOUGHTS &amp; CHAT</h2>
     <div id="cards"></div>
     <div id="feed"></div>
@@ -110,14 +112,16 @@ const SHOW_ACTIONS = params.get("actions") === "1";
 function fit() { document.getElementById("stage").style.transform = `scale(${innerWidth/1920})`; }
 addEventListener("resize", fit); fit();
 
-let base = null, version = null;
+let base = null, version = null, deadline = null;
 function render(d) {
   if (version && d.overlay_version && d.overlay_version !== version) location.reload();
   version = d.overlay_version || version;
   const st = d.state || {};
   base = d.started === false ? null : { run: d.run_seconds, at: performance.now(), target: d.target_seconds };
   if (!base) { $("timer").textContent = "STARTING SOON"; $("timer").style.fontSize = "48px"; } else $("timer").style.fontSize = "";
-  $("target").textContent = `Target: under ${hms(d.target_seconds)}`;
+  deadline = d.deadline ? { at: d.deadline, skew: d.server_time - Date.now()/1000 } : null;
+  if (d.goal) $("goaltxt").textContent = d.goal;
+  if (!deadline) $("target").textContent = `Target: under ${hms(d.target_seconds)}`;
   $("research").textContent = st.research ? pretty(st.research) : "Nothing queued";
   $("resbar").style.width = `${(st.progress||0)*100}%`;
   $("respct").textContent = `${Math.round((st.progress||0)*100)}%`;
@@ -144,8 +148,11 @@ function render(d) {
       <div class="txt">${esc(e.text)}</div></div>`; }).join("");
 }
 function tick() {
+  const left = deadline ? Math.max(0, deadline.at - (Date.now()/1000 + deadline.skew)) : null;
+  if (deadline) { $("target").textContent = `Deadline in ${hms(left)}`;
+    $("left").innerHTML = `6 AI agents, no human help · <b>${hms(left)}</b> left`; }
   if (base) { const s = base.run + (performance.now()-base.at)/1000; $("timer").textContent = hms(s);
-    $("timebar").style.width = `${Math.min(100, s/base.target*100)}%`; }
+    $("timebar").style.width = `${Math.min(100, deadline ? s/(s+left)*100 : s/base.target*100)}%`; }
   requestAnimationFrame(tick);
 }
 async function poll() {
