@@ -503,7 +503,8 @@ A.set_recipe = function(a, act)
   for _, it in pairs(returned or {}) do
     local n = c.insert { name = it.name, count = it.count, quality = it.quality }
     if n < it.count then
-      c.surface.spill_item_stack { position = c.position, stack = { name = it.name, count = it.count - n, quality = it.quality } }
+      c.surface.spill_item_stack { position = c.position, allow_belts = false,
+                                   stack = { name = it.name, count = it.count - n, quality = it.quality } }
     end
   end
   return { recipe = r, entity = e.name }
