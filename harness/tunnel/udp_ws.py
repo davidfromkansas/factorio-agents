@@ -65,18 +65,19 @@ async def server(port, target):
         sid = (parse_qs(urlsplit(path).query).get("sid") or [None])[0]
         sess = sessions.get(sid) if sid else None
         if sess:
+            old, sess["ws"] = sess["ws"], ws
             if sess["reaper"]:
                 sess["reaper"].cancel()
                 sess["reaper"] = None
-            if sess["ws"]:
-                await sess["ws"].close()
             log("session resumed", sid)
+            if old:
+                await old.close()
         else:
             sess = await open_session()
+            sess["ws"] = ws
             if sid:
                 sessions[sid] = sess
             log("session opened", sid or "(no sid)")
-        sess["ws"] = ws
         q, t = sess["q"], sess["t"]
 
         async def down():
