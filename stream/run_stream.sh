@@ -54,9 +54,9 @@ keep_chrome() {
   done
 }
 
-place_game_window() {
+place_game_window() {  # $1: seconds to wait for the window (default 60)
   local w
-  for _ in $(seq 1 60); do
+  for _ in $(seq 1 "${1:-60}"); do
     w=$(xdotool search --name '^Factorio [0-9]' 2>/dev/null | head -1)
     [ -n "$w" ] && break; sleep 1
   done
@@ -97,7 +97,7 @@ keep_client() {
     sleep 5; place_game_window
     while kill -0 "$pid" 2>/dev/null; do
       sleep 5
-      place_game_window >/dev/null 2>&1
+      place_game_window 1 >/dev/null 2>&1  # don't block the watchdog once the client is gone
       case "$(client_state)" in
         InGame) missing=0 ;;
         *ServerLeft|Disconnected) log "server left, rejoining"; missing=45 ;;  # map restart: don't sit on the menu
