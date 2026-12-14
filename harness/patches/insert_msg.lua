@@ -9,10 +9,11 @@ A.insert = function(a, act)
   if ok then return res end
   local e = act.entity_ref
   if e and e.valid and tostring(res):find("does not accept") then
-    local held = {}
+    local held, seen = {}, {}
     for _, id in pairs({ defines.inventory.fuel, defines.inventory.furnace_source, defines.inventory.assembling_machine_input,
                          defines.inventory.chest }) do
-      local inv = e.get_inventory(id)
+      local inv = not seen[id] and e.get_inventory(id)
+      seen[id] = true
       if inv then
         for _, it in pairs(inv.get_contents()) do held[#held + 1] = it.count .. " " .. it.name end
       end
