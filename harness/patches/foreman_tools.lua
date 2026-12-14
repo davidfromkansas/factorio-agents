@@ -212,3 +212,22 @@ A.walk = function(a, act)
   act.near_msg, act.near_goal, act.near_stage = msg, { x = g.x, y = g.y }, 1
   act.nav = { goal = free or act.near_goal, radius = NEAR[1] }
 end
+
+-- mine/insert/take/place/rotate: a "no path" from a trapped agent says it is boxed in and by what
+H.base_reach = H.base_reach or {}
+for _, n in ipairs { "mine", "insert", "take", "place", "rotate" } do
+  local base = (n ~= "mine" and H.base_reach[n]) or A[n]
+  if n ~= "mine" then H.base_reach[n] = base end
+  if base then
+    A[n] = function(a, act)
+      local ok, r = pcall(base, a, act)
+      if ok then return r end
+      local msg = tostring(r):gsub("^.-:%d+: ", "")
+      if msg:find("^no path") and a.character and a.character.valid then
+        local box = boxed(a.character)
+        if box then msg = msg .. "; " .. box end
+      end
+      error(msg, 0)
+    end
+  end
+end
