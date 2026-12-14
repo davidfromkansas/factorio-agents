@@ -38,8 +38,9 @@ def log(kind: str, **data):
 def call(fn: str, **args):
     """Run one hands API function inside the game and return its result."""
     global _warmed
-    payload = json.dumps({"fn": fn, "args": args}).replace("]==]", "] ==]")
-    cmd = '/sc rcon.print(remote.call("hands","api",[==[' + payload + ']==]))'
+    payload = json.dumps({"fn": fn, "args": args}).encode().hex()
+    cmd = ('/sc rcon.print(remote.call("hands","api",(("' + payload +
+           '"):gsub("..",function(h) return string.char(tonumber(h,16)) end))))')
     with _warm:
         if not _warmed:
             # Factorio swallows the first /sc of a session (achievement warning).
