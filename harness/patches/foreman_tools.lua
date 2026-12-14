@@ -23,6 +23,10 @@ A.place_row = function(a, act)
     local y = act.y or (act.position and act.position.y)
     if not (x and y) then error("place_row needs x, y", 0) end
     local bb = ip.place_result.collision_box
+    local fd = type(act.direction) == "string" and ({ north = 0, east = 4, south = 8, west = 12 })[act.direction] or act.direction or 0
+    if fd == 4 or fd == 12 then
+      bb = { left_top = { x = bb.left_top.y, y = bb.left_top.x }, right_bottom = { x = bb.right_bottom.y, y = bb.right_bottom.x } }
+    end
     local size = v[1] ~= 0 and (bb.right_bottom.x - bb.left_top.x) or (bb.right_bottom.y - bb.left_top.y)
     act.timeout = math.max(act.timeout or 300, 20 * n)
     act.row = { item = item, x = x, y = y, v = v, n = n, step = act.spacing or math.ceil(size - 0.01), i = 1, placed = {}, skipped = 0, ename = ip.place_result.name }
