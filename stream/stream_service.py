@@ -201,6 +201,9 @@ class Hub:
         self.events.clear()
         self.events.extend(kept)
 
+    def grid(self):
+        return VIEW_MODE == "grid" and GAME_SOURCE == "api"
+
     # ---- director ----
     def pick_shot(self):
         now = time.time()
@@ -234,7 +237,7 @@ class Hub:
                 if GAME_SOURCE == "api" and time.time() - view_at > 60:
                     view_at = time.time()
                     self.api("/api/spectator/view", {"mode": VIEW_MODE})
-                if VIEW_MODE == "grid":
+                if self.grid():
                     time.sleep(1)
                     continue
                 name = self.pick_shot()
@@ -266,8 +269,8 @@ class Hub:
                 "target_seconds": TARGET_HOURS * 3600,
                 "agents": self.agents,
                 "events": list(self.events)[-150:],
-                "camera": None if VIEW_MODE == "grid" else self.camera.get("agent"),
-                "view": VIEW_MODE,
+                "camera": None if self.grid() else self.camera.get("agent"),
+                "view": "grid" if self.grid() else "single",
                 "errors": list(self.errors)[-5:],
                 "server_time": time.time(),
                 "overlay_version": max(int(f.stat().st_mtime) for f in OVERLAY_DIR.rglob("*") if f.is_file()),
