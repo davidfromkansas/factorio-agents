@@ -33,7 +33,8 @@ A.mine = function(a, act)
     if act.product and inv and not inv.can_insert { name = act.product } then
       why = ": inventory full, no room for " .. act.product
     elseif e.type == "resource" then
-      for _, o in pairs(c.surface.find_entities_filtered { position = act.target_pos, radius = 0.5 }) do
+      for _, o in pairs(c.surface.find_entities_filtered { area = { { act.target_pos.x - 0.1, act.target_pos.y - 0.1 },
+                                                                  { act.target_pos.x + 0.1, act.target_pos.y + 0.1 } } }) do
         if o.type ~= "resource" and o.name ~= "character" and o.type ~= "item-entity" then why = ": covered by " .. o.name end
       end
     end
