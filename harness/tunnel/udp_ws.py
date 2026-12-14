@@ -51,7 +51,7 @@ async def server(port, target):
             dt.cancel()
             t.close()
 
-    async with websockets.serve(handle, "127.0.0.1", port, max_size=None, compression=None):
+    async with websockets.serve(handle, "127.0.0.1", port, max_size=65536, compression=None):
         await asyncio.Future()
 
 
