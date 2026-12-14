@@ -25,24 +25,30 @@ A.place_row = function(a, act)
     local bb = ip.place_result.collision_box
     local size = v[1] ~= 0 and (bb.right_bottom.x - bb.left_top.x) or (bb.right_bottom.y - bb.left_top.y)
     act.timeout = math.max(act.timeout or 300, 20 * n)
-    act.row = { item = item, x = x, y = y, v = v, n = n, step = act.spacing or math.ceil(size - 0.01), i = 1, placed = {}, skipped = 0 }
+    act.row = { item = item, x = x, y = y, v = v, n = n, step = act.spacing or math.ceil(size - 0.01), i = 1, placed = {}, skipped = 0, ename = ip.place_result.name }
   end
   local row = act.row
   if not act.sub then
     local k = row.i - 1
+    local px, py = row.x + row.v[1] * row.step * k, row.y + row.v[2] * row.step * k
+    if act.skip_existing ~= false and a.character.surface.find_entities_filtered {
+          area = { { px - 0.05, py - 0.05 }, { px + 0.05, py + 0.05 } }, name = row.ename, limit = 1 }[1] then
+      row.skipped = row.skipped + 1
+      row.i = row.i + 1
+      if row.i > row.n then
+        return { placed = #row.placed, skipped_existing = row.skipped, first = row.placed[1], last = row.placed[#row.placed] }
+      end
+      return
+    end
     act.sub = { type = "place", item = row.item, x = row.x + row.v[1] * row.step * k, y = row.y + row.v[2] * row.step * k,
                 direction = act.direction, recipe = act.recipe, belt_type = act.belt_type }
   end
   local ok, r = pcall(A.place, a, act.sub)
   if not ok then
     local msg = tostring(r):gsub("^.-:%d+: ", "")
-    if act.skip_existing ~= false and msg:find("^already a " .. row.item:gsub("%-", "%%-")) then
-      row.skipped = row.skipped + 1
-    else
-      a.character.walking_state = { walking = false, direction = defines.direction.north }
-      error(string.format("placed %d of %d, stopped at #%d %s: %s", #row.placed, row.n, row.i,
-        at(act.sub), msg), 0)
-    end
+    a.character.walking_state = { walking = false, direction = defines.direction.north }
+    error(string.format("placed %d of %d, stopped at #%d %s: %s", #row.placed, row.n, row.i,
+      at(act.sub), msg), 0)
   elseif r == nil then
     return
   else
