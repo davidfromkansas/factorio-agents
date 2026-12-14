@@ -1,5 +1,6 @@
 """Stream service: polls the game over RCON and the Agent API event feed,
 serves the overlay page, and drives the spectator camera."""
+from datetime import datetime
 import json
 import os
 import threading
@@ -21,9 +22,13 @@ AGENT_API_TOKEN = ENV("AGENT_API_TOKEN", "")
 SPECTATOR_NAME = ENV("SPECTATOR_NAME", "spectator")
 RUN_START_TICK = ENV("RUN_START_TICK")
 TARGET_HOURS = float(ENV("TARGET_HOURS", "8"))
+DEADLINE = ENV("DEADLINE")  # ISO time the run must finish by, e.g. 2026-12-15T05:00:00Z
+DEADLINE_TS = datetime.fromisoformat(DEADLINE.replace("Z", "+00:00")).timestamp() if DEADLINE else None  # bad value fails at startup
+GOAL = ENV("GOAL", "Launch a rocket from a fresh map")
 SHOT_SECONDS = float(ENV("SHOT_SECONDS", "120"))
 CUT_SECONDS = float(ENV("CUT_SECONDS", "30"))
 CAMERA_ZOOM = float(ENV("CAMERA_ZOOM", "0.75"))
+VIEW_MODE = ENV("VIEW_MODE", "single")  # "grid": the harness shows one camera per agent
 PORT = int(ENV("PORT", "8080"))
 GAME_SOURCE = ENV("GAME_SOURCE") or ("rcon" if RCON_PASSWORD else "api")
 OVERLAY_DIR = Path(__file__).parent / "overlay"
@@ -200,6 +205,9 @@ class Hub:
         self.events.clear()
         self.events.extend(kept)
 
+    def grid(self):
+        return VIEW_MODE == "grid" and GAME_SOURCE == "api"
+
     # ---- director ----
     def pick_shot(self):
         now = time.time()
@@ -227,9 +235,15 @@ class Hub:
         return nxt
 
     def direct(self):
-        last, last_at = None, 0
+        last, last_at, view_at = None, 0, 0
         while True:
             try:
+                if GAME_SOURCE == "api" and time.time() - view_at > 60:
+                    view_at = time.time()
+                    self.api("/api/spectator/view", {"mode": VIEW_MODE})
+                if self.grid():
+                    time.sleep(1)
+                    continue
                 name = self.pick_shot()
                 with self.lock:
                     agent = next((a for a in self.agents if a.get("name") == name), None)
@@ -257,9 +271,12 @@ class Hub:
                 "run_seconds": max(0, (st.get("tick", 0) - start) / 60) if started or GAME_SOURCE == "rcon" else 0,
                 "started": started or GAME_SOURCE == "rcon",
                 "target_seconds": TARGET_HOURS * 3600,
+                "deadline": DEADLINE_TS,
+                "goal": GOAL,
                 "agents": self.agents,
                 "events": list(self.events)[-150:],
-                "camera": self.camera.get("agent"),
+                "camera": None if self.grid() else self.camera.get("agent"),
+                "view": "grid" if self.grid() else "single",
                 "errors": list(self.errors)[-5:],
                 "server_time": time.time(),
                 "overlay_version": max(int(f.stat().st_mtime) for f in OVERLAY_DIR.rglob("*") if f.is_file()),
