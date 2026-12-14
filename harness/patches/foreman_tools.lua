@@ -214,20 +214,22 @@ A.walk = function(a, act)
 end
 
 -- mine/insert/take/place/rotate: a "no path" from a trapped agent says it is boxed in and by what
-H.base_reach = H.base_reach or {}
+-- unwrap only our own previous wrapper, so patches installed after this one stay in the chain
+H.reach_wrap, H.reach_inner = H.reach_wrap or {}, H.reach_inner or {}
 for _, n in ipairs { "mine", "insert", "take", "place", "rotate" } do
-  local base = (n ~= "mine" and H.base_reach[n]) or A[n]
-  if n ~= "mine" then H.base_reach[n] = base end
+  local base = (A[n] == H.reach_wrap[n] and H.reach_inner[n]) or A[n]
   if base then
+    H.reach_inner[n] = base
     A[n] = function(a, act)
       local ok, r = pcall(base, a, act)
       if ok then return r end
       local msg = tostring(r):gsub("^.-:%d+: ", "")
-      if msg:find("^no path") and a.character and a.character.valid then
+      if msg:find("^no path") and not msg:find("boxed in") and a.character and a.character.valid then
         local box = boxed(a.character)
         if box then msg = msg .. "; " .. box end
       end
       error(msg, 0)
     end
+    H.reach_wrap[n] = A[n]
   end
 end
