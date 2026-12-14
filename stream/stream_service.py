@@ -113,7 +113,7 @@ class Hub:
             "research": name, "progress": prog or 0,
             "silo_done": g.get("silo_tech_done"), "silo_total": g.get("silo_tech_total"),
             "researched": g.get("researched", g.get("techs_researched")),
-            "rocket_parts": g.get("rocket_parts", 0), "silos": g.get("silos", 1 if g.get("rocket_parts") else 0),
+            "rocket_parts": g.get("rocket_parts", 0), "silos": len(g["rocket_silos"]) if isinstance(g.get("rocket_silos"), (dict, list)) else (g.get("rocket_silos") or 0),
             "launched": g.get("rockets_launched", 0),
             "iron": prod.get("iron_plate", prod.get("iron-plate", 0)),
             "copper": prod.get("copper_plate", prod.get("copper-plate", 0)),

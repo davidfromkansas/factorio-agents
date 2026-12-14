@@ -23,7 +23,7 @@
   #brand .by { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--dim); letter-spacing:1px; text-transform:uppercase; }
   #brand .by img { height:18px; }
   #side h2 { margin:0; padding:16px 18px 10px; font-size:20px; letter-spacing:2px; color:var(--accent); }
-  #cards { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:0 12px 10px; }
+  #cards { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; padding:0 12px 10px; }
   .card { background:var(--panel); border-left:4px solid; border-radius:4px; padding:6px 8px; min-height:44px; }
   .card.on { outline:2px solid var(--accent); }
   .card b { font-size:15px; }
@@ -47,7 +47,7 @@
   .bar > i { display:block; height:100%; background:linear-gradient(90deg,#ff9f1c,#ffd166); width:0; transition:width 1s; }
   #research { font-size:28px; font-weight:bold; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row { display:flex; justify-content:space-between; font-size:17px; color:var(--dim); }
-  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin-top:10px; }
+  .stats { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 16px; margin-top:10px; }
   .stat b { display:block; font-size:30px; color:var(--text); font-variant-numeric:tabular-nums; }
   .stat span { font-size:13px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; }
 </style>

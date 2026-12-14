@@ -77,20 +77,32 @@ keep_tunnel() {  # the game's UDP port, carried over the harness's wss tunnel to
   done
 }
 
+client_in_game() {  # last multiplayer state change in the client's own log is InGame
+  grep -o 'changing state from([A-Za-z]*) to([A-Za-z]*)' "$WORK/client/factorio-current.log" 2>/dev/null | tail -1 | grep -q 'to(InGame)'
+}
+
 keep_client() {
+  local bridge_py="${UDP_WS:-$HERE/../harness/tunnel/udp_ws.py}"
+  [ -f "$bridge_py" ] || bridge_py="$WORK/udp_ws.py"
   while true; do
+    local bpid=""
+    if [ -n "${GAME_BRIDGE_URL:-}" ]; then  # fresh tunnel per client launch, or the server sees the old player's address
+      python3 "$bridge_py" client --url "$GAME_BRIDGE_URL" --listen "$GAME_ADDR" >> "$L/bridge.log" 2>&1 &
+      bpid=$!; sleep 2
+    fi
     log "starting Factorio spectator -> $GAME_ADDR"
     "$FACTORIO_DIR/bin/x64/factorio" -c "$WORK/client-config.ini" --mp-connect "$GAME_ADDR" \
       --window-size "${GAME_W}x${GAME_H}" --disable-audio >> "$L/client.log" 2>&1 &
     local pid=$! missing=0
     sleep 5; place_game_window
     while kill -0 "$pid" 2>/dev/null; do
-      sleep 10
+      sleep 5
       place_game_window >/dev/null 2>&1
-      if spectator_connected; then missing=0; else missing=$((missing + 10)); fi
-      if [ "$missing" -ge 90 ]; then log "spectator not in game for 90s, restarting client"; kill "$pid"; sleep 3; kill -9 "$pid" 2>/dev/null; fi
+      if client_in_game; then missing=0; else missing=$((missing + 5)); fi
+      if [ "$missing" -ge 45 ]; then log "spectator not in game for 45s, restarting client"; kill "$pid"; sleep 3; kill -9 "$pid" 2>/dev/null; fi
     done
-    log "Factorio client exited, restarting"; sleep 5
+    [ -n "$bpid" ] && kill "$bpid" 2>/dev/null
+    log "Factorio client exited, restarting"; sleep 3
   done
 }
 
@@ -124,7 +136,7 @@ keep_record() {
 trap 'kill 0' EXIT INT TERM
 keep_xvfb & sleep 2
 keep_chrome & sleep 4
-[ -n "${WSTUNNEL_URL:-}" ] && { keep_tunnel & sleep 3; }
+[ -n "${WSTUNNEL_URL:-}" ] && [ -z "${GAME_BRIDGE_URL:-}" ] && { keep_tunnel & sleep 3; }
 keep_client & sleep 15
 keep_push &
 keep_record &
