@@ -27,6 +27,13 @@ A.place = function(a, act)
   local e = c.surface.create_entity(create)
   if not e then error(res, 0) end
   c.remove_item { name = item, count = 1 }
-  if act.recipe and e.type == "assembling-machine" then e.set_recipe(act.recipe) end
+  if act.recipe and e.type == "assembling-machine" then
+    for _, st in pairs(e.set_recipe(act.recipe) or {}) do
+      local n = c.insert(st)
+      if n < st.count then
+        c.surface.spill_item_stack { position = c.position, stack = { name = st.name, count = st.count - n, quality = st.quality }, allow_belts = false }
+      end
+    end
+  end
   return { placed = e.name, replaced = true, position = { x = e.position.x, y = e.position.y }, direction = e.direction }
 end
