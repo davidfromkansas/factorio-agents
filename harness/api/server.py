@@ -118,6 +118,11 @@ def spectator_center(body: dict = Body(...)):
     return call("spectator_center", **{k: body[k] for k in ("agent", "x", "y", "zoom") if k in body})
 
 
+@app.post("/api/spectator/view", dependencies=[ANY])
+def spectator_view(body: dict = Body(...)):
+    return call("spectator_view", mode=body.get("mode"))
+
+
 # --- agents -----------------------------------------------------------------
 @app.post("/api/agents", dependencies=[ADMIN])
 def create_agent(body: dict = Body(...)):
