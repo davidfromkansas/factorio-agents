@@ -142,7 +142,10 @@ local function boxed(c)
       local k = ni .. "," .. nj
       if not seen[k] and ni * ni + nj * nj <= 40 then
         seen[k] = true
-        if s.can_place_entity { name = "character", position = { p.x + ni * 0.25, p.y + nj * 0.25 } } then q[#q + 1] = { ni, nj } end
+        if math.max(math.abs(ni), math.abs(nj)) <= 1
+            or s.can_place_entity { name = "character", position = { p.x + ni * 0.25, p.y + nj * 0.25 } } then
+          q[#q + 1] = { ni, nj }
+        end
       end
     end
   end
