@@ -93,12 +93,17 @@ A.mine = function(a, act)
   local first = not act.target
   local r = base_mine(a, act)
   local e = act.target
-  if first and e and e.valid and e.type == "resource" then
+  if e and e.valid and e.type == "resource" then
     local o = covering(c, act.target_pos)
     if o then
       c.mining_state = { mining = false }
-      error(e.name .. " at " .. at(act.target_pos) .. " is under " .. o.name ..
-        "; mine the " .. o.name .. " by name first if you really mean to remove it", 0)
+      if first then
+        error(e.name .. " at " .. at(act.target_pos) .. " is under " .. o.name ..
+          "; mine the " .. o.name .. " by name first if you really mean to remove it", 0)
+      end
+      local got = act.product and (c.get_main_inventory().get_item_count(act.product) - (act.until_base or act.start)) or 0
+      error(string.format("stopped after %d %s: %s was built over %s at %s; mine the %s by name if you really mean to remove it",
+        got, act.product or e.name, o.name, e.name, at(act.target_pos), o.name), 0)
     end
   end
   if first and act.until_want and act.product and not act.until_base then
