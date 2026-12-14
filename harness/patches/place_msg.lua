@@ -44,7 +44,8 @@ API.can_place = function(args)
     for _, e in pairs(game.surfaces[1].find_entities_filtered { position = { args.x, args.y }, radius = 0.4 }) do
       if e.type ~= "resource" and e.name ~= "character" then
         r.existing = { name = e.name, direction = DIRS[e.direction] or e.direction }
-        if e.name == proto.name then r.can_place = false end
+        local want = type(args.direction) == "number" and args.direction or defines.direction[args.direction or "north"]
+        if e.name == proto.name and e.direction == want then r.can_place = false end
       end
     end
   end
