@@ -133,7 +133,7 @@ A.walk = function(a, act)
     if ok and r == nil then return end
     if not ok and act.near_stage < #NEAR then
       act.near_stage = act.near_stage + 1
-      act.nav = { goal = act.near_goal, radius = NEAR[act.near_stage] }
+      act.nav = { goal = act.nav and act.nav.goal or act.near_goal, radius = NEAR[act.near_stage] }
       return
     end
     c.walking_state = { walking = false, direction = defines.direction.north }
@@ -145,12 +145,13 @@ A.walk = function(a, act)
   if not msg:find("no path") then error(msg, 0) end
   local g = act.nav and act.nav.goal or { x = act.x, y = act.y }
   if not (g and g.x) then error(msg, 0) end
+  local free
   if not c.surface.can_place_entity { name = "character", position = g } then
     local o = c.surface.find_entities_filtered { position = g, radius = 0.8, limit = 1 }[1]
-    local free = c.surface.find_non_colliding_position("character", g, 10, 0.5)
+    free = c.surface.find_non_colliding_position("character", g, 10, 0.5)
     msg = msg .. " (the goal is blocked by " .. (o and o.name or "water or a cliff") ..
       (free and ("; nearest free tile " .. at(free)) or "") .. ")"
   end
   act.near_msg, act.near_goal, act.near_stage = msg, { x = g.x, y = g.y }, 1
-  act.nav = { goal = act.near_goal, radius = NEAR[1] }
+  act.nav = { goal = free or act.near_goal, radius = NEAR[1] }
 end
