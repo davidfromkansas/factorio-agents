@@ -979,8 +979,12 @@ function API.recipe(args)
   local ing, prod = {}, {}
   for _, i in pairs(r.ingredients) do ing[#ing + 1] = { name = i.name, amount = i.amount, type = i.type } end
   for _, p in pairs(r.products) do prod[#prod + 1] = { name = p.name, amount = p.amount, type = p.type } end
-  return { found = true, name = r.name, category = r.category, energy = r.energy, ingredients = ing, products = prod,
-           enabled = fr.enabled, handcraftable = (r.category == "crafting" or r.category == "basic-crafting" or r.category == "pressing") }
+  local cats, hand = r.categories or {}, false
+  for _, cat in pairs(cats) do
+    if cat == "crafting" or cat == "basic-crafting" or cat == "pressing" then hand = true end
+  end
+  return { found = true, name = r.name, category = cats[1], categories = cats, energy = r.energy, ingredients = ing,
+           products = prod, enabled = fr.enabled, handcraftable = hand }
 end
 
 function API.research(args)

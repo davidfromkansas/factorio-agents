@@ -61,6 +61,11 @@ async def client(url, listen):
     q = asyncio.Queue(maxsize=4096)
 
     def on_local(d, addr):
+        if state["peer"] and addr != state["peer"] and state["ws"]:
+            # a restarted game client is a new peer: give it a fresh server-side socket
+            while not q.empty():
+                q.get_nowait()
+            asyncio.ensure_future(state["ws"].close())
         state["peer"] = addr
         if not q.full():
             q.put_nowait(d)
@@ -71,6 +76,7 @@ async def client(url, listen):
         try:
             async with websockets.connect(url, max_size=None, compression=None, ping_interval=15) as ws:
                 print("tunnel connected", flush=True)
+                state["ws"] = ws
 
                 async def up():
                     while True:

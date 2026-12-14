@@ -88,4 +88,6 @@ uvicorn server:app --port 8090 & python3 router.py & python3 ../tunnel/udp_ws.py
 cloudflared tunnel --url http://127.0.0.1:8080
 ```
 
+Live patches installed on the current save are kept in `patches/` (install with `POST /api/admin/patch`).
+
 Logs: `logs/api.jsonl` (every agent call), game autosaves in `$FACTORIO_DIR/saves`.
