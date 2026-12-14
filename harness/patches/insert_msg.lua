@@ -20,5 +20,5 @@ A.insert = function(a, act)
     error(e.name .. " did not take " .. act.item .. (#held > 0 and ("; its slots hold " .. table.concat(held, ", ") ..
       " (one item type per slot: take that out first or use another entity)") or " (wrong item for this entity)"))
   end
-  error(res)
+  error(res, 0)
 end
