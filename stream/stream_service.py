@@ -23,6 +23,7 @@ SPECTATOR_NAME = ENV("SPECTATOR_NAME", "spectator")
 RUN_START_TICK = ENV("RUN_START_TICK")
 TARGET_HOURS = float(ENV("TARGET_HOURS", "8"))
 DEADLINE = ENV("DEADLINE")  # ISO time the run must finish by, e.g. 2026-12-15T05:00:00Z
+DEADLINE_TS = datetime.fromisoformat(DEADLINE.replace("Z", "+00:00")).timestamp() if DEADLINE else None  # bad value fails at startup
 GOAL = ENV("GOAL", "Launch a rocket from a fresh map")
 SHOT_SECONDS = float(ENV("SHOT_SECONDS", "120"))
 CUT_SECONDS = float(ENV("CUT_SECONDS", "30"))
@@ -270,7 +271,7 @@ class Hub:
                 "run_seconds": max(0, (st.get("tick", 0) - start) / 60) if started or GAME_SOURCE == "rcon" else 0,
                 "started": started or GAME_SOURCE == "rcon",
                 "target_seconds": TARGET_HOURS * 3600,
-                "deadline": datetime.fromisoformat(DEADLINE.replace("Z", "+00:00")).timestamp() if DEADLINE else None,
+                "deadline": DEADLINE_TS,
                 "goal": GOAL,
                 "agents": self.agents,
                 "events": list(self.events)[-150:],
