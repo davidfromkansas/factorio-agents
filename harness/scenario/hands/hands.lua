@@ -411,8 +411,7 @@ A.place = function(a, act)
   ::ok::
   local create = { name = ename, position = p, direction = dir, force = c.force, raise_built = true,
                    create_build_effect_smoke = false, character = c }
-  if act.type then create.type = act.type end
-  if eproto.type == "underground-belt" then create.type = act.belt_type or act.type or "input" end
+  if eproto.type == "underground-belt" then create.type = act.belt_type or "input" end
   local e = surface.create_entity(create)
   if not e then error("create_entity failed for " .. ename) end
   c.remove_item { name = item, count = 1 }
@@ -501,7 +500,12 @@ A.set_recipe = function(a, act)
   local r = act.recipe
   if r and not c.force.recipes[r].enabled then error("recipe " .. r .. " not unlocked") end
   local returned = e.set_recipe(r)
-  for _, it in pairs(returned or {}) do c.insert { name = it.name, count = it.count, quality = it.quality } end
+  for _, it in pairs(returned or {}) do
+    local n = c.insert { name = it.name, count = it.count, quality = it.quality }
+    if n < it.count then
+      c.surface.spill_item_stack { position = c.position, stack = { name = it.name, count = it.count - n, quality = it.quality } }
+    end
+  end
   return { recipe = r, entity = e.name }
 end
 
@@ -667,8 +671,18 @@ function API.status(args)
   return v
 end
 
+-- per-action engine state; never taken from callers
+local INTERNAL = {}
+for _, k in ipairs { "id", "batch", "state", "result", "error", "started_tick", "finished_tick", "target", "target_pos",
+                     "kind", "product", "start", "started_mining", "entity_ref", "nav", "close_nav", "queued", "stepped",
+                     "until_tick", "progress_tick", "last_n", "last_hp" } do INTERNAL[k] = true end
+H.INTERNAL = INTERNAL
+
 function API.enqueue(args)
   local a = get_agent(args.agent)
+  for _, spec in ipairs(args.actions) do
+    if not A[spec.type] then error("unknown action type " .. tostring(spec.type)) end
+  end
   if args.replace then
     a.queue = {}
     if a.current then finish(a, a.current, false, "cancelled") end
@@ -676,9 +690,8 @@ function API.enqueue(args)
   local ids = {}
   local batch = a.next_id
   for _, spec in ipairs(args.actions) do
-    if not A[spec.type] then error("unknown action type " .. tostring(spec.type)) end
     local act = {}
-    for k, v in pairs(spec) do act[k] = v end
+    for k, v in pairs(spec) do if not INTERNAL[k] then act[k] = v end end
     act.id = a.next_id
     act.batch = batch
     a.next_id = a.next_id + 1
@@ -744,9 +757,18 @@ function API.estop(args)
   return { estop = S().estop }
 end
 
+local function norm_zone(z)
+  if z.left_top then return { z.left_top.x, z.left_top.y, z.right_bottom.x, z.right_bottom.y } end
+  if z[1] and z[2] and z[3] and z[4] then return { z[1], z[2], z[3], z[4] } end
+  error("zone must be {left_top={x,y}, right_bottom={x,y}} or {x1,y1,x2,y2}")
+end
+H.norm_zone = norm_zone
+
 function API.set_zones(args)
   get_agent(args.agent)
-  S().zones[args.agent] = args.zones
+  local zs = {}
+  for i, z in ipairs(args.zones or {}) do zs[i] = norm_zone(z) end
+  S().zones[args.agent] = zs
   event(args.agent, "task", "zone assigned: " .. serpent.line(args.zones))
   return { zones = S().zones }
 end
