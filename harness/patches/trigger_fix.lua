@@ -48,7 +48,8 @@ local function met(tr)
   elseif tr.type == "mine-entity" then
     for _, e in pairs(tr.entities or {}) do
       local n = type(e) == "table" and e.name or e
-      if items.get_input_count(n) > 0 or fluids.get_input_count(n) > 0 then return true end
+      if (prototypes.item[n] and items.get_input_count(n) > 0)
+          or (prototypes.fluid[n] and fluids.get_input_count(n) > 0) then return true end
     end
   elseif tr.type == "build-entity" then
     local n = type(tr.entity) == "table" and tr.entity.name or tr.entity
