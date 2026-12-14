@@ -29,14 +29,16 @@ A.place_row = function(a, act)
     end
     local size = v[1] ~= 0 and (bb.right_bottom.x - bb.left_top.x) or (bb.right_bottom.y - bb.left_top.y)
     act.timeout = math.max(act.timeout or 300, 20 * n)
-    act.row = { item = item, x = x, y = y, v = v, n = n, step = act.spacing or math.ceil(size - 0.01), i = 1, placed = {}, skipped = 0, ename = ip.place_result.name }
+    act.row = { item = item, x = x, y = y, v = v, n = n, step = act.spacing or math.ceil(size - 0.01), i = 1, placed = {}, skipped = 0, ename = ip.place_result.name, fd = fd }
   end
   local row = act.row
   if not act.sub then
     local k = row.i - 1
     local px, py = row.x + row.v[1] * row.step * k, row.y + row.v[2] * row.step * k
-    if act.skip_existing ~= false and a.character.surface.find_entities_filtered {
-          area = { { px - 0.05, py - 0.05 }, { px + 0.05, py + 0.05 } }, name = row.ename, limit = 1 }[1] then
+    local ex = act.skip_existing ~= false and a.character.surface.find_entities_filtered {
+          area = { { px - 0.05, py - 0.05 }, { px + 0.05, py + 0.05 } }, name = row.ename, limit = 1 }[1]
+    if ex and ex.type:find("rail") and ex.direction ~= row.fd then ex = nil end
+    if ex then
       row.skipped = row.skipped + 1
       row.i = row.i + 1
       if row.i > row.n then
