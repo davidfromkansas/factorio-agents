@@ -55,6 +55,7 @@ def call(fn: str, **args):
     except json.JSONDecodeError:
         raise HTTPException(502, f"bad game reply: {out[:300]}")
     if not res.get("ok"):
+        log("game_error", fn=fn, args=args, error=res.get("error"))
         raise HTTPException(400, res.get("error", "game error"))
     return res["result"]
 
