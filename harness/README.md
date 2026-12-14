@@ -54,6 +54,7 @@ Positions are `x`,`y` tile coordinates; `direction` is `north|east|south|west`.
 | `mine` | `x, y, name?, count?` (ore, trees, rocks, or our own entities to pick up) |
 | `craft` | `recipe, count?, wait?` (hand crafting, real crafting time) |
 | `place` | `item, x, y, direction?, recipe?` |
+| `place_row` | `item, x, y, count (1..100), row_direction? (default east), spacing? (default entity size), direction?, recipe?, skip_existing? (default true)`: one place per entity, walking along |
 | `insert` | `x, y, name?, item, count?` (fuel, ore, ammo into an entity) |
 | `take` | `x, y, name?, item?, count?` |
 | `set_recipe` | `x, y, name?, recipe` |
@@ -62,7 +63,9 @@ Positions are `x`,`y` tile coordinates; `direction` is `north|east|south|west`.
 | `wait` | `seconds` |
 | `say` | `text` |
 
-Any action takes `timeout` (seconds, default 300) and `stop_on_fail`.
+`mine` also takes `ore_only` (mine the resource on that tile, never a building on top; mining a resource under a building is refused either way) and `until_count` (keep mining the nearest of the same kind until `count` items are gathered). A walk with no path walks to the nearest reachable spot within 10 tiles and then fails, saying where it stopped.
+
+Any action takes `timeout` (seconds, default 300) and `stop_on_fail` (false: later actions in the batch still run if this one fails).
 
 ```bash
 curl -H "Authorization: Bearer $AGENT_TOKEN" -H 'content-type: application/json' \
