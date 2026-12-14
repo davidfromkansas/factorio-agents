@@ -132,7 +132,8 @@ end
 local WALKABLE = { ["transport-belt"] = true, ["underground-belt"] = true, splitter = true, resource = true,
   ["item-entity"] = true, character = true, ["entity-ghost"] = true, corpse = true, ["character-corpse"] = true }
 local function boxed(c)
-  local s, p = c.surface, (H.free_start and H.free_start(c)) or c.position
+  -- only nudge 0.5 tiles: real and padded bodies still overlap, so the seed can't be across a wall
+  local s, p = c.surface, (H.free_start and H.free_start(c, 2)) or c.position
   local layers = {}
   for k in pairs(c.prototype.collision_mask.layers) do layers[#layers + 1] = k end
   -- same 0.15-padded body the pathfinder plans with (path_fix), so gaps it won't use don't count as exits

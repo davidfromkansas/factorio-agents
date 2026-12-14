@@ -12,7 +12,7 @@ end
 
 -- nearest spot where the 0.15-padded body the pathfinder plans with is clear (an agent standing
 -- beside an inserter overlaps it with the padded body even though its real body fits)
-H.free_start = function(c)
+H.free_start = function(c, rings)
   local s, p = c.surface, c.position
   local layers = {}
   for k in pairs(c.prototype.collision_mask.layers) do layers[#layers + 1] = k end
@@ -24,7 +24,7 @@ H.free_start = function(c)
     end
     return true
   end
-  for r = 0, 8 do
+  for r = 0, rings or 8 do
     local best
     for i = -r, r do
       for j = -r, r do
