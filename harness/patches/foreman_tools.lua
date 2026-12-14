@@ -69,7 +69,7 @@ end
 
 local function covering(c, p)
   for _, o in pairs(c.surface.find_entities_filtered { area = { { p.x - 0.1, p.y - 0.1 }, { p.x + 0.1, p.y + 0.1 } } }) do
-    if not NATURAL[o.type] and o.type ~= "character" and o.type ~= "item-entity" and o.minable then return o end
+    if o.force == c.force and not NATURAL[o.type] and o.type ~= "character" and o.type ~= "item-entity" and o.minable then return o end
   end
 end
 
