@@ -129,18 +129,21 @@ A.mine = function(a, act)
   act.count = kind == "resource" and (act.until_want - got) or 1
 end
 
+local WALKABLE = { ["transport-belt"] = true, ["underground-belt"] = true, splitter = true, resource = true,
+  ["item-entity"] = true, character = true, ["entity-ghost"] = true, corpse = true, ["character-corpse"] = true }
 local function boxed(c)
   local s, p = c.surface, c.position
-  local seen, q, h = {}, { { 0, 0 } }, 1
+  local seen, q, h, far = {}, { { 0, 0 } }, 1, 0
   seen["0,0"] = true
   while h <= #q do
     local i, j = q[h][1], q[h][2]
     h = h + 1
-    if i * i + j * j >= 36 then return nil end
+    if i * i + j * j >= 576 then return nil end
+    far = math.max(far, math.sqrt(i * i + j * j) * 0.25)
     for _, d in ipairs { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
       local ni, nj = i + d[1], j + d[2]
       local k = ni .. "," .. nj
-      if not seen[k] and ni * ni + nj * nj <= 40 then
+      if not seen[k] and ni * ni + nj * nj <= 600 then
         seen[k] = true
         if math.max(math.abs(ni), math.abs(nj)) <= 1
             or s.can_place_entity { name = "character", position = { p.x + ni * 0.25, p.y + nj * 0.25 } } then
@@ -149,13 +152,18 @@ local function boxed(c)
       end
     end
   end
-  local names, dup = {}, {}
-  for _, e in pairs(s.find_entities_filtered { position = p, radius = 1.5 }) do
-    local k = e.name .. " " .. at(e.position)
-    if e ~= c and e.type ~= "resource" and not dup[k] and #names < 8 then dup[k] = true; names[#names + 1] = k end
+  local list = {}
+  for _, e in pairs(s.find_entities_filtered { position = p, radius = far + 1.5 }) do
+    if e ~= c and not WALKABLE[e.type] then list[#list + 1] = e end
   end
-  return "you are boxed in at " .. at(p) .. (#names > 0 and (" by " .. table.concat(names, ", ")) or "") ..
-    "; mine one of these to get out"
+  table.sort(list, function(x, y) return dist(x.position, p) < dist(y.position, p) end)
+  local names, dup = {}, {}
+  for _, e in ipairs(list) do
+    local k = e.name .. " " .. at(e.position)
+    if not dup[k] and #names < 8 then dup[k] = true; names[#names + 1] = k end
+  end
+  return string.format("you are boxed in at %s (the area you can reach is at most %.1f tiles across)", at(p), far * 2) ..
+    (#names > 0 and ("; nearest blockers: " .. table.concat(names, ", ")) or "") .. "; mine one of these to get out"
 end
 
 local NEAR = { 2, 5, 10 }
@@ -174,6 +182,8 @@ A.walk = function(a, act)
     end
     c.walking_state = { walking = false, direction = defines.direction.north }
     if not ok then error(boxed(c) or (act.near_msg .. "; nothing reachable within 10 tiles of it either"), 0) end
+    local box = boxed(c)
+    if box then error(act.near_msg .. "; " .. box, 0) end
     error(string.format("%s; walked to the nearest reachable spot %s, %.1f tiles from the goal", act.near_msg,
       at(c.position), dist(c.position, act.near_goal)), 0)
   end
