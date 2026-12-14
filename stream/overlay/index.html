@@ -128,7 +128,7 @@ function render(d) {
   $("rocket").textContent = st.launched ? `ROCKETS LAUNCHED: ${st.launched}` : (st.silos ? `Rocket parts ${st.rocket_parts||0} / 50` : "");
   const r = d.rates || {};
   for (const k of ["iron","copper","circuits","science"]) $(k).textContent = (r[k]||0).toLocaleString();
-  $("camname").textContent = d.camera || "—";
+  $("camname").textContent = d.view === "grid" ? "All agents" : (d.camera || "—");
   $("camname").style.color = colorOf(d.camera);
 
   const agents = d.agents || [];

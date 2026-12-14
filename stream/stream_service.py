@@ -24,6 +24,7 @@ TARGET_HOURS = float(ENV("TARGET_HOURS", "8"))
 SHOT_SECONDS = float(ENV("SHOT_SECONDS", "120"))
 CUT_SECONDS = float(ENV("CUT_SECONDS", "30"))
 CAMERA_ZOOM = float(ENV("CAMERA_ZOOM", "0.75"))
+VIEW_MODE = ENV("VIEW_MODE", "single")  # "grid": the harness shows one camera per agent
 PORT = int(ENV("PORT", "8080"))
 GAME_SOURCE = ENV("GAME_SOURCE") or ("rcon" if RCON_PASSWORD else "api")
 OVERLAY_DIR = Path(__file__).parent / "overlay"
@@ -227,9 +228,15 @@ class Hub:
         return nxt
 
     def direct(self):
-        last, last_at = None, 0
+        last, last_at, view_at = None, 0, 0
         while True:
             try:
+                if GAME_SOURCE == "api" and time.time() - view_at > 60:
+                    view_at = time.time()
+                    self.api("/api/spectator/view", {"mode": VIEW_MODE})
+                if VIEW_MODE == "grid":
+                    time.sleep(1)
+                    continue
                 name = self.pick_shot()
                 with self.lock:
                     agent = next((a for a in self.agents if a.get("name") == name), None)
@@ -259,7 +266,8 @@ class Hub:
                 "target_seconds": TARGET_HOURS * 3600,
                 "agents": self.agents,
                 "events": list(self.events)[-150:],
-                "camera": self.camera.get("agent"),
+                "camera": None if VIEW_MODE == "grid" else self.camera.get("agent"),
+                "view": VIEW_MODE,
                 "errors": list(self.errors)[-5:],
                 "server_time": time.time(),
                 "overlay_version": max(int(f.stat().st_mtime) for f in OVERLAY_DIR.rglob("*") if f.is_file()),
