@@ -133,22 +133,30 @@ local WALKABLE = { ["transport-belt"] = true, ["underground-belt"] = true, split
   ["item-entity"] = true, character = true, ["entity-ghost"] = true, corpse = true, ["character-corpse"] = true }
 local function boxed(c)
   local s, p = c.surface, c.position
+  local layers = {}
+  for k in pairs(c.prototype.collision_mask.layers) do layers[#layers + 1] = k end
+  -- same 0.15-padded body the pathfinder plans with (path_fix), so gaps it won't use don't count as exits
+  local function free(x, y)
+    local box = { { x - 0.35, y - 0.35 }, { x + 0.35, y + 0.35 } }
+    if s.count_tiles_filtered { area = box, collision_mask = layers, limit = 1 } > 0 then return false end
+    for _, e in pairs(s.find_entities_filtered { area = box, collision_mask = layers }) do
+      if e.type ~= "character" then return false end
+    end
+    return true
+  end
   local seen, q, h, far = {}, { { 0, 0 } }, 1, 0
   seen["0,0"] = true
   while h <= #q do
     local i, j = q[h][1], q[h][2]
     h = h + 1
-    if i * i + j * j >= 576 then return nil end
-    far = math.max(far, math.sqrt(i * i + j * j) * 0.25)
+    if i * i + j * j >= 400 then return nil end
+    far = math.max(far, math.sqrt(i * i + j * j) * 0.5)
     for _, d in ipairs { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
       local ni, nj = i + d[1], j + d[2]
       local k = ni .. "," .. nj
-      if not seen[k] and ni * ni + nj * nj <= 600 then
+      if not seen[k] and ni * ni + nj * nj <= 420 then
         seen[k] = true
-        if math.max(math.abs(ni), math.abs(nj)) <= 1
-            or s.can_place_entity { name = "character", position = { p.x + ni * 0.25, p.y + nj * 0.25 } } then
-          q[#q + 1] = { ni, nj }
-        end
+        if free(p.x + ni * 0.5, p.y + nj * 0.5) then q[#q + 1] = { ni, nj } end
       end
     end
   end
@@ -162,7 +170,7 @@ local function boxed(c)
     local k = e.name .. " " .. at(e.position)
     if not dup[k] and #names < 8 then dup[k] = true; names[#names + 1] = k end
   end
-  return string.format("you are boxed in at %s (the area you can reach is at most %.1f tiles across)", at(p), far * 2) ..
+  return string.format("you are boxed in at %s (paths can't leave an area at most %.1f tiles across; gaps under 0.7 tiles are too narrow)", at(p), far * 2) ..
     (#names > 0 and ("; nearest blockers: " .. table.concat(names, ", ")) or "") .. "; mine one of these to get out"
 end
 
