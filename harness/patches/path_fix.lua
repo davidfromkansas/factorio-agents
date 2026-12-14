@@ -10,6 +10,33 @@ local function toward(p, g, len)
   return { x = p.x + dx / d * len, y = p.y + dy / d * len }
 end
 
+-- nearest spot where the 0.15-padded body the pathfinder plans with is clear (an agent standing
+-- beside an inserter overlaps it with the padded body even though its real body fits)
+H.free_start = function(c)
+  local s, p = c.surface, c.position
+  local layers = {}
+  for k in pairs(c.prototype.collision_mask.layers) do layers[#layers + 1] = k end
+  local function free(x, y)
+    local box = { { x - 0.35, y - 0.35 }, { x + 0.35, y + 0.35 } }
+    if s.count_tiles_filtered { area = box, collision_mask = layers, limit = 1 } > 0 then return false end
+    for _, e in pairs(s.find_entities_filtered { area = box, collision_mask = layers }) do
+      if e.type ~= "character" then return false end
+    end
+    return true
+  end
+  for r = 0, 8 do
+    local best
+    for i = -r, r do
+      for j = -r, r do
+        if math.max(math.abs(i), math.abs(j)) == r and (not best or i * i + j * j < best[1]) and free(p.x + i * 0.25, p.y + j * 0.25) then
+          best = { i * i + j * j, { x = p.x + i * 0.25, y = p.y + j * 0.25 } }
+        end
+      end
+    end
+    if best then return best[2] end
+  end
+end
+
 local function rerequest(a, nav, stage)
   local c = a.character
   local surface = c.surface
