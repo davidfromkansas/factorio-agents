@@ -53,8 +53,8 @@ Positions are `x`,`y` tile coordinates; `direction` is `north|east|south|west`.
 | `walk` | `x, y, radius?` |
 | `mine` | `x, y, name?, count?` (ore, trees, rocks, or our own entities to pick up) |
 | `craft` | `recipe, count?, wait?` (hand crafting, real crafting time) |
-| `place` | `item, x, y, direction?, recipe?` |
-| `place_row` | `item, x, y, count (1..100), row_direction? (default east), spacing? (default entity size), direction?, recipe?, skip_existing? (default true)`: one place per entity, walking along |
+| `place` | `item, x, y, direction?, recipe?, belt_type?`: underground belts place as the entrance (`belt_type: "input"`) unless you pass `belt_type: "output"` for the exit; place the exit facing the same direction as the entrance |
+| `place_row` | `item, x, y, count (1..100), row_direction? (default east), spacing? (default entity size), direction?, recipe?, belt_type?, skip_existing? (default true)`: one place per entity, walking along |
 | `insert` | `x, y, name?, item, count?` (fuel, ore, ammo into an entity) |
 | `take` | `x, y, name?, item?, count?` |
 | `set_recipe` | `x, y, name?, recipe` |
