@@ -154,7 +154,7 @@ local function boxed(c)
     for _, d in ipairs { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
       local ni, nj = i + d[1], j + d[2]
       local k = ni .. "," .. nj
-      if not seen[k] and ni * ni + nj * nj <= 1060 then
+      if not seen[k] then
         seen[k] = true
         if free(p.x + ni * 0.25, p.y + nj * 0.25) then q[#q + 1] = { ni, nj } end
       end
