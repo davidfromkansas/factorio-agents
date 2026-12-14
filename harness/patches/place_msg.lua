@@ -5,6 +5,13 @@ local base_place = H.base_place_msg or A.place
 H.base_place_msg = base_place
 local DIRS = { [0] = "north", [4] = "east", [8] = "south", [12] = "west" }
 
+local function collides(p1, p2)
+  local l1, l2 = p1.collision_mask and p1.collision_mask.layers, p2.collision_mask and p2.collision_mask.layers
+  if not (l1 and l2) then return true end
+  for k in pairs(l1) do if l2[k] then return true end end
+  return false
+end
+
 A.place = function(a, act)
   local ok, res = pcall(base_place, a, act)
   if ok then return res end
@@ -21,7 +28,7 @@ A.place = function(a, act)
       error("already a " .. e.name .. " at " .. serpent.line({ x = e.position.x, y = e.position.y }) .. " facing " ..
         (DIRS[e.direction] or e.direction) .. " (use rotate to change direction)", 0)
     end
-    if e.type ~= "resource" and e.name ~= "character" then found[#found + 1] = e.name end
+    if e.type ~= "resource" and e.name ~= "character" and collides(e.prototype, proto) then found[#found + 1] = e.name end
   end
   if #found > 0 then error(tostring(res):gsub(" %(blocked or invalid%)", "") .. ": blocked by " .. table.concat(found, ", "), 0) end
   error((tostring(res):gsub("%(blocked or invalid%)", "(blocked: water, cliff, out of map, or a character in the way)")), 0)
