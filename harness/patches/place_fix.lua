@@ -22,7 +22,7 @@ A.place = function(a, act)
     return { rotated = e.name, position = { x = e.position.x, y = e.position.y }, direction = e.direction }
   end
   local create = { name = proto.name, position = p, direction = dir, force = c.force, raise_built = true,
-                   create_build_effect_smoke = false, character = c, fast_replace = true, spill = false }
+                   create_build_effect_smoke = false, character = c, fast_replace = true, spill = true }
   if proto.type == "underground-belt" then create.type = act.belt_type or "input" end
   local e = c.surface.create_entity(create)
   if not e then error(res, 0) end
