@@ -129,6 +129,8 @@ class Hub:
                 st = self.game_from_api() if GAME_SOURCE == "api" else json.loads(self.lua(STATE_LUA))
                 now = time.time()
                 with self.lock:
+                    if st.get("tick", 0) + 600 < (self.state or {}).get("tick", 0):
+                        self.new_game(st.get("tick", 0))
                     self.samples.append((now, st))
                     old = next((s for t, s in self.samples if now - t <= 65), st)
                     old_t = next((t for t, s in self.samples if now - t <= 65), now)
@@ -172,9 +174,14 @@ class Hub:
             try:
                 q = f"?since={self.last_event_id}" if self.last_event_id is not None else ""
                 data = self.api("/api/events" + q)
+                last = None
                 if isinstance(data, dict):
-                    data = data.get("events", [])
+                    last, data = data.get("last"), data.get("events", [])
                 with self.lock:
+                    if isinstance(last, int) and isinstance(self.last_event_id, int) and last < self.last_event_id:
+                        self.last_event_id = None
+                        self.events.clear()
+                        continue
                     for ev in data:
                         ev.setdefault("ts", time.time())
                         self.events.append(ev)
@@ -185,6 +192,13 @@ class Hub:
             except Exception as e:
                 self.err("events", e)
             time.sleep(1)
+
+    def new_game(self, tick):
+        # map was regenerated: drop the old run's samples and its feed
+        self.samples.clear()
+        kept = [e for e in self.events if e.get("tick", 0) <= tick]
+        self.events.clear()
+        self.events.extend(kept)
 
     # ---- director ----
     def pick_shot(self):
