@@ -149,14 +149,14 @@ local function boxed(c)
   while h <= #q do
     local i, j = q[h][1], q[h][2]
     h = h + 1
-    if i * i + j * j >= 400 then return nil end
-    far = math.max(far, math.sqrt(i * i + j * j) * 0.5)
+    if i * i + j * j >= 1024 then return nil end
+    far = math.max(far, math.sqrt(i * i + j * j) * 0.25)
     for _, d in ipairs { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
       local ni, nj = i + d[1], j + d[2]
       local k = ni .. "," .. nj
-      if not seen[k] and ni * ni + nj * nj <= 420 then
+      if not seen[k] and ni * ni + nj * nj <= 1060 then
         seen[k] = true
-        if free(p.x + ni * 0.5, p.y + nj * 0.5) then q[#q + 1] = { ni, nj } end
+        if free(p.x + ni * 0.25, p.y + nj * 0.25) then q[#q + 1] = { ni, nj } end
       end
     end
   end
