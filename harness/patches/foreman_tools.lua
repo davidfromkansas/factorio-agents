@@ -122,6 +122,7 @@ A.mine = function(a, act)
   act.count = kind == "resource" and (act.until_want - got) or 1
 end
 
+local NEAR = { 2, 5, 10 }
 local base_walk = H.base_walk_tools or A.walk
 H.base_walk_tools = base_walk
 A.walk = function(a, act)
@@ -130,6 +131,11 @@ A.walk = function(a, act)
   local msg = not ok and tostring(r):gsub("^.-:%d+: ", "") or nil
   if act.near_msg then
     if ok and r == nil then return end
+    if not ok and act.near_stage < #NEAR then
+      act.near_stage = act.near_stage + 1
+      act.nav = { goal = act.near_goal, radius = NEAR[act.near_stage] }
+      return
+    end
     c.walking_state = { walking = false, direction = defines.direction.north }
     if not ok then error(act.near_msg .. "; nothing reachable within 10 tiles of it either", 0) end
     error(string.format("%s; walked to the nearest reachable spot %s, %.1f tiles from the goal", act.near_msg,
@@ -145,6 +151,6 @@ A.walk = function(a, act)
     msg = msg .. " (the goal is blocked by " .. (o and o.name or "water or a cliff") ..
       (free and ("; nearest free tile " .. at(free)) or "") .. ")"
   end
-  act.near_msg, act.near_goal = msg, { x = g.x, y = g.y }
-  act.nav = { goal = act.near_goal, radius = 10 }
+  act.near_msg, act.near_goal, act.near_stage = msg, { x = g.x, y = g.y }, 1
+  act.nav = { goal = act.near_goal, radius = NEAR[1] }
 end
