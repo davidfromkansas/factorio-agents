@@ -14,7 +14,7 @@ A.research = function(a, act)
     local ok, r = pcall(base_research, a, act)
     if not ok then
       local n = #(f.research_queue or {})
-      if n >= 7 then error(tostring(r) .. " (research queue is full: " .. n .. " queued)", 0) end
+      if n >= 7 and t and not t.researched and tostring(r):find("could not queue") then error(tostring(r) .. " (research queue is full: " .. n .. " queued)", 0) end
       error(r, 0)
     end
     res = r
