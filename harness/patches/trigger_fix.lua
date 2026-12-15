@@ -48,7 +48,8 @@ local function met(tr)
   elseif tr.type == "mine-entity" then
     for _, e in pairs(tr.entities or {}) do
       local n = type(e) == "table" and e.name or e
-      if items.get_input_count(n) > 0 or fluids.get_input_count(n) > 0 then return true end
+      if (prototypes.item[n] and items.get_input_count(n) > 0)
+          or (prototypes.fluid[n] and fluids.get_input_count(n) > 0) then return true end
     end
   elseif tr.type == "build-entity" then
     local n = type(tr.entity) == "table" and tr.entity.name or tr.entity
@@ -73,7 +74,8 @@ local function check_triggers()
 end
 H.check_triggers = check_triggers
 
-local tick_before = H.on_tick or H.default_on_tick
+local tick_before = H.base_tick_trigger or H.on_tick or H.default_on_tick
+H.base_tick_trigger = tick_before
 H.on_tick = function(e)
   tick_before(e)
   if e.tick % 60 == 17 then check_triggers() end

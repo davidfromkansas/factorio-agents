@@ -29,6 +29,15 @@ A.mine = function(a, act)
     act.last_n, act.last_hp, act.progress_tick = n, hp, game.tick
   elseif game.tick - act.progress_tick > 1800 then
     c.mining_state = { mining = false }
-    error("mining " .. e.name .. " made no progress for 30s (distance " .. string.format("%.1f", d) .. ")")
+    local why = ""
+    if act.product and inv and not inv.can_insert { name = act.product } then
+      why = ": inventory full, no room for " .. act.product
+    elseif e.type == "resource" then
+      for _, o in pairs(c.surface.find_entities_filtered { area = { { act.target_pos.x - 0.1, act.target_pos.y - 0.1 },
+                                                                  { act.target_pos.x + 0.1, act.target_pos.y + 0.1 } } }) do
+        if o.type ~= "resource" and o.name ~= "character" and o.type ~= "item-entity" then why = ": covered by " .. o.name end
+      end
+    end
+    error("mining " .. e.name .. " made no progress for 30s (distance " .. string.format("%.1f", d) .. ")" .. why)
   end
 end

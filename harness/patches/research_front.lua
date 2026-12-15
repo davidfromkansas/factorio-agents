@@ -9,7 +9,16 @@ A.research = function(a, act)
   local t = f.technologies[act.tech or act.name]
   local queued = false
   if t then for _, q in pairs(f.research_queue or {}) do if q.name == t.name then queued = true end end end
-  local res = queued and { queued = t.name } or base_research(a, act)
+  local res
+  if queued then res = { queued = t.name } else
+    local ok, r = pcall(base_research, a, act)
+    if not ok then
+      local n = #(f.research_queue or {})
+      if n >= 7 and t and not t.researched and tostring(r):find("could not queue") then error(tostring(r) .. " (research queue is full: " .. n .. " queued)", 0) end
+      error(r, 0)
+    end
+    res = r
+  end
   if act.front and t then
     local old, q = {}, { t }
     for _, x in pairs(f.research_queue or {}) do

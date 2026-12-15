@@ -9,7 +9,7 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from rcon import Rcon
@@ -118,6 +118,11 @@ def spectator_center(body: dict = Body(...)):
     return call("spectator_center", **{k: body[k] for k in ("agent", "x", "y", "zoom") if k in body})
 
 
+@app.post("/api/spectator/view", dependencies=[ANY])
+def spectator_view(body: dict = Body(...)):
+    return call("spectator_view", mode=body.get("mode"))
+
+
 # --- agents -----------------------------------------------------------------
 @app.post("/api/agents", dependencies=[ADMIN])
 def create_agent(body: dict = Body(...)):
@@ -170,10 +175,19 @@ def task(name: str, body: dict = Body(...)):
 
 
 @app.get("/api/q/{fn}", dependencies=[ANY])
-def query_get(fn: str, args: str = Query(default="{}")):
+def query_get(fn: str, request: Request, args: str = Query(default="{}")):
     if fn not in READ_FNS:
         raise HTTPException(404, f"unknown query {fn}; one of {sorted(READ_FNS)}")
-    return call(fn, **json.loads(args))
+    kw = json.loads(args)
+    # plain ?x=1&y=2&force=enemy params count too (numbers/booleans parsed as JSON, the rest as strings)
+    for k, v in request.query_params.items():
+        if k == "args":
+            continue
+        try:
+            kw[k] = json.loads(v)
+        except ValueError:
+            kw[k] = v
+    return call(fn, **kw)
 
 
 @app.post("/api/q/{fn}", dependencies=[ANY])

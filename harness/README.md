@@ -34,7 +34,7 @@ agents, start the run clock, emergency stop, zones, live Lua patches, saves.
 | POST | `/api/agents/{name}/think` | agent | `{"text":"1-2 sentences before a major action"}` (shown on stream) |
 | POST | `/api/agents/{name}/say` | agent | `{"text":...}` team chat (in game + stream) |
 | POST | `/api/agents/{name}/task` | agent | `{"text":...}` current task line |
-| POST/GET | `/api/q/{fn}` | any | read-only queries, body = args: `scan {agent,radius}`, `resource_map {agent,radius}`, `grid {agent,radius}`, `entities {agent,radius,force}`, `entity {x,y,name}`, `can_place {item,x,y,direction}`, `find_place {item,x,y,radius}`, `recipe {name}`, `research {}`, `production {}`, `factory {}` |
+| POST/GET | `/api/q/{fn}` | any | read-only queries, POST body or GET params (`?x=1&y=2` or `?args={json}`): `scan {x,y | agent, radius}`, `resource_map {x,y | agent, radius}`, `grid {x,y | agent, radius}`, `entities {x,y | agent, radius, force, name, type}`, `entity {x,y,name}`, `can_place {item,x,y,direction}`, `find_place {item,x,y,radius}`, `recipe {name}`, `research {}`, `production {}`, `factory {}` |
 | POST | `/api/spectator/center` | any | `{"agent":"Miner"}` or `{"x":0,"y":0,"zoom":0.5}` |
 | POST | `/api/agents` | admin | `{"name":"Miner","color":{"r":1,"g":0.6,"b":0}}` |
 | POST | `/api/admin/run_start` | admin | `{}` sets `run_start_tick` |
@@ -53,7 +53,8 @@ Positions are `x`,`y` tile coordinates; `direction` is `north|east|south|west`.
 | `walk` | `x, y, radius?` |
 | `mine` | `x, y, name?, count?` (ore, trees, rocks, or our own entities to pick up) |
 | `craft` | `recipe, count?, wait?` (hand crafting, real crafting time) |
-| `place` | `item, x, y, direction?, recipe?` |
+| `place` | `item, x, y, direction?, recipe?, belt_type?`: underground belts place as the entrance (`belt_type: "input"`) unless you pass `belt_type: "output"` for the exit; place the exit facing the same direction as the entrance |
+| `place_row` | `item, x, y, count (1..100), row_direction? (default east), spacing? (default entity size), direction?, recipe?, belt_type?, skip_existing? (default true)`: one place per entity, walking along |
 | `insert` | `x, y, name?, item, count?` (fuel, ore, ammo into an entity) |
 | `take` | `x, y, name?, item?, count?` |
 | `set_recipe` | `x, y, name?, recipe` |
@@ -62,7 +63,9 @@ Positions are `x`,`y` tile coordinates; `direction` is `north|east|south|west`.
 | `wait` | `seconds` |
 | `say` | `text` |
 
-Any action takes `timeout` (seconds, default 300) and `stop_on_fail`.
+`mine` also takes `ore_only` (mine the resource on that tile, never a building on top; mining a resource under a building is refused either way) and `until_count` (keep mining the nearest of the same kind until `count` items are gathered). A walk with no path walks to the nearest reachable spot within 10 tiles and then fails, saying where it stopped.
+
+Any action takes `timeout` (seconds, default 300) and `stop_on_fail` (false: later actions in the batch still run if this one fails).
 
 ```bash
 curl -H "Authorization: Bearer $AGENT_TOKEN" -H 'content-type: application/json' \
